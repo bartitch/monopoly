@@ -1,0 +1,738 @@
+:root {
+    --tlo: #0A0A0B;
+    --panel: #111114;
+    --pole: #18181D;
+    --linia: #2a2a33;
+    --akcent: #2dd4bf;
+    --tekst: #e8e8ee;
+    --przygaszony: #8b8b99;
+    --czas: 1s;                              /* czas obrotu planszy */
+    --ease: cubic-bezier(.65, 0, .35, 1);
+}
+
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+
+body {
+    background: var(--tlo);
+    color: var(--tekst);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    overflow: hidden;
+}
+
+/* ===== Scena ===== */
+.scena {
+    --rozmiar: min(calc((100vw - 320px) * .92), 94dvh);
+    /* Bok środka planszy (9 z 11 kolumn siatki + przerwy między nimi)
+       i jednostka "u" = 1% tego boku. Portfele, napis i kostki liczą rozmiar w "u",
+       dzięki czemu skalują się razem z planszą i na telefonie nie zasłaniają się nawzajem. */
+    --srodek: calc((var(--rozmiar) - 24px) * 9 / 12.1 + 16px);
+    --u: calc(var(--srodek) / 100);
+    position: relative;      /* potrzebne, żeby kostki ustawiły się względem sceny */
+    display: grid;
+    place-items: center;
+    min-width: 0;
+}
+
+.plansza {
+    --kat: 0deg;      /* obrót (JS ciągle go zwiększa) */
+    position: relative;
+    width: var(--rozmiar);
+    aspect-ratio: 1;
+    display: grid;
+    grid-template-columns: 1.55fr repeat(9, 1fr) 1.55fr;
+    grid-template-rows: 1.55fr repeat(9, 1fr) 1.55fr;
+    gap: 2px;
+    padding: 2px;
+    background: var(--linia);
+    border-radius: 8px;
+    font-size: max(6.5px, calc(var(--rozmiar) / 90));   /* wielkość napisów w polach (mniejszy dzielnik = większe napisy) */
+    transform: rotate(var(--kat));
+    /* osobna właściwość "scale": plansza chwilowo się zmniejsza w trakcie obrotu,
+       dzięki czemu jej rogi nie wychodzą poza ekran */
+    transition: transform var(--czas) var(--ease), scale .5s ease-in-out;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .7);
+}
+.plansza.obraca { scale: .72; }
+
+/* ===== Pola ===== */
+.pole {
+    position: relative;
+    display: flex;
+    background: var(--pole);
+    min-width: 0;
+    min-height: 0;
+    text-align: center;
+    line-height: 1.15;
+    cursor: pointer;         /* kliknięcie otwiera okno pola */
+}
+
+/* Kupione pole: obramowanie w kolorze właściciela (--wlasciciel ustawia game.js).
+   To nakładka nad polem, ale pod pionkami (.pionki mają z-index 5). */
+.pole.kupione::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: max(2px, .28em) solid var(--wlasciciel);
+    pointer-events: none;
+    z-index: 1;
+}
+
+/* Kolorowy pasek grupy. Mieszczą się w nim atrakcje zbudowane na polu (.atr). */
+.pasek {
+    flex: 0 0 22%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: max(1px, .15em);
+    overflow: hidden;
+}
+/* na bokach lewym i prawym pasek jest pionowy, więc atrakcje układają się jedna pod drugą */
+.lewa .pasek,
+.prawa .pasek { flex-direction: column; }
+
+/* atrakcja: mały biały kwadrat; wielka atrakcja (poziom 5): jeden większy złoty */
+.atr {
+    flex: none;
+    width: max(4px, .75em);
+    height: max(4px, .75em);
+    background: #fff;
+    border: 1px solid rgba(0, 0, 0, .55);
+    border-radius: 1px;
+}
+.atr.wielka {
+    width: max(7px, 1.5em);
+    height: max(7px, 1.5em);
+    background: #fbbf24;
+}
+
+/* tekst zwrócony do gracza siedzącego przy danym boku */
+.dol   { flex-direction: column; }
+.gora  { flex-direction: column-reverse; }
+.gora .tekst  { transform: rotate(180deg); }
+.lewa  { flex-direction: row-reverse; }
+.lewa .tekst  { writing-mode: vertical-rl; }
+.prawa { flex-direction: row; }
+.prawa .tekst { writing-mode: vertical-rl; transform: rotate(180deg); }
+
+.tekst {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .15em;
+    padding: .2em;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+}
+
+.nazwa  { font-weight: 600; }
+.cena   { color: #b4b4c2; font-size: .95em; }
+
+/* Ikona: kwadratowe pole z własnym trybem pisania (poziomym), żeby pionowy tryb
+   tekstu na bokach nie obracał emotek po swojemu. Góra ikony ma wskazywać
+   w stronę środka planszy, tak samo jak góra liter w nazwie. */
+.ikona {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 1.4em;
+    height: 1.4em;
+    font-size: 1.5em;
+    line-height: 1;
+    writing-mode: horizontal-tb;
+}
+/* lewy bok: tekst ma górę liter po prawej → ikona 90° w prawo.
+   prawy bok: tekst ma już obrót 180°, więc 90° daje w sumie 270° (góra po lewej). */
+.lewa .ikona,
+.prawa .ikona { transform: rotate(90deg); }
+
+.naroznik { flex-direction: column; background: #1f1f26; }
+.naroznik .ikona { font-size: 2.6em; }
+.naroznik .nazwa { font-size: 1.15em; }
+/* zabezpieczenie: tekst w narożniku jest przycinany do pola i nigdy nie wychodzi poza obrys planszy */
+.naroznik .tekst { overflow: hidden; }
+
+/* środek planszy – napis zawsze prosto do gracza */
+.srodek {
+    position: relative;      /* portfele i stosy kart są ustawiane względem środka planszy */
+    grid-area: 2 / 2 / 11 / 11;
+    display: grid;
+    place-items: center;
+    min-width: 0;            /* napis nie może rozpychać kolumn siatki */
+    min-height: 0;
+    background: radial-gradient(circle at 50% 50%, #1c1c23, var(--tlo) 75%);
+}
+.srodek-napis {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: max(calc(var(--u) * .7), 2px);
+    transform: rotate(calc(var(--kat) * -1));
+    transition: transform var(--czas) var(--ease);
+}
+/* rozmiary w "u" (1% boku środka), z dolnym limitem, żeby na telefonie napis dało się przeczytać */
+.srodek-napis small  { letter-spacing: .5em; color: var(--przygaszony); font-size: max(calc(var(--u) * 2.1), 8px); }
+.srodek-napis strong { color: var(--akcent); font-size: max(calc(var(--u) * 5.6), 12px); letter-spacing: .05em; white-space: nowrap; }
+.srodek-napis em     { color: var(--przygaszony); font-size: max(calc(var(--u) * 2.4), 9px); }
+
+/* ===== Portfele graczy (przy każdym boku planszy, obracają się razem z nią) ===== */
+.portfel {
+    /* własna wielkość czcionki w "u" (na komputerze tyle samo co napisy na planszy, na telefonie nie mniej niż 6,7 px) */
+    font-size: max(calc(var(--u) * 1.5), 6.7px);
+    --odstep: 3.8em;         /* środek portfela od krawędzi środka planszy (pół grubości + mały margines) */
+    position: absolute;
+    width: 14em;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .35em;
+    padding: .8em 1em;
+    background: var(--pole);
+    border: 1px solid var(--linia);
+    border-radius: .9em;
+    white-space: nowrap;
+    /* środek portfela leży w punkcie (left, top); --obrot zwraca tekst do gracza przy danym boku */
+    transform: translate(-50%, -50%) rotate(var(--obrot, 0deg));
+}
+.portfel-nazwa {
+    display: flex;
+    align-items: center;
+    gap: .5em;
+    max-width: 100%;
+    font-size: 1.5em;
+    color: var(--przygaszony);
+}
+.portfel-nazwa i {
+    flex: none;
+    width: .7em;
+    height: .7em;
+    border-radius: 50%;
+    background: var(--kolor);
+}
+.portfel-nazwa b {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+/* kłódka przy nicku gracza, który siedzi w areszcie (w tej samej linii, więc nie zmienia wysokości portfela) */
+.portfel-areszt { display: none; flex: none; font-style: normal; }
+.portfel.areszt .portfel-areszt { display: inline; }
+.portfel-kwota {
+    font-size: 2.4em;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--tekst);
+}
+.portfel.biezacy {
+    border-color: var(--kolor);
+    box-shadow: 0 0 1.2em -.2em var(--kolor);
+}
+.portfel.biezacy .portfel-nazwa { color: var(--tekst); }
+/* gracz, który zbankrutował */
+.portfel.bankrut { opacity: .45; box-shadow: none; }
+.portfel.bankrut .portfel-kwota { font-size: 1.6em; }
+
+.portfel.p-dol   { left: 50%; top: calc(100% - var(--odstep)); --obrot: 0deg; }
+.portfel.p-gora  { left: 50%; top: var(--odstep);              --obrot: 180deg; }
+.portfel.p-prawa { top: 50%;  left: calc(100% - var(--odstep)); --obrot: -90deg; }
+.portfel.p-lewa  { top: 50%;  left: var(--odstep);             --obrot: 90deg; }
+
+/* ===== Stosy kart (na środku planszy, obracają się razem z nią) ===== */
+.talia {
+    --obrot: 42deg;                                  /* przechylenie stosu (JS ustawia to samo) */
+    font-size: max(calc(var(--u) * 1.7), 6px);
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: calc(var(--u) * 14);
+    height: calc(var(--u) * 24);
+    transform: translate(-50%, -50%) rotate(var(--obrot));
+    display: grid;
+    place-items: center;
+    background: linear-gradient(150deg, #262630, #15151a);
+    border: max(1.5px, .15em) solid var(--tc);
+    border-radius: .9em;
+    /* kilka przesuniętych cieni daje wrażenie stosu kart */
+    box-shadow:
+            1px 1px 0 #1f1f26, 2px 2px 0 var(--tc),
+            3px 3px 0 #1f1f26, 4px 4px 0 var(--tc),
+            0 .8em 1.6em rgba(0, 0, 0, .6);
+    opacity: .8;
+    cursor: default;
+}
+.talia.aktywna {
+    opacity: 1;
+    cursor: pointer;
+    animation: talia-puls .9s ease-in-out infinite alternate;
+}
+@keyframes talia-puls {
+    from { filter: drop-shadow(0 0 .1em var(--tc)); }
+    to   { filter: drop-shadow(0 0 1em var(--tc)); }
+}
+
+/* napis i ikona są "wydrukowane" na stosie: leżą równo względem krawędzi karty
+   i obracają się razem z nią i z planszą (bez żadnego kontr-obrotu) */
+.talia-napis {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .3em;
+    text-align: center;
+    white-space: nowrap;
+    pointer-events: none;
+    transform: rotate(-90deg);  /* napis i ikona obrócone o 90° w lewo względem karty */
+}
+.talia-ikona { font-size: 3em; line-height: 1; }
+.talia-napis b { font-size: 1.1em; color: var(--tc); }
+.talia-napis small { display: none; color: var(--przygaszony); font-size: .9em; }
+.talia.aktywna .talia-napis small { display: block; }
+
+/* ===== Pionki 3D ===== */
+/* z-index: pionki są wyższe niż pole, więc muszą leżeć nad sąsiednimi polami */
+.pionki {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-content: center;
+    gap: 2px;
+    pointer-events: none;
+}
+
+/* Pionek to bryła ułożona z cienkich poziomych plasterków (kółek) jeden nad drugim,
+   zbudowanych w game.js. Nie ma tu "perspective", więc widok jest ortograficzny (bez zniekształceń).
+   Obrót -kat sprawia, że pionek zawsze jest zwrócony do ekranu mimo obrotu planszy,
+   a rotateX pochyla go tak, że widać go trochę z góry (większy --naklon = bardziej z góry). */
+.pionek {
+    --pw: max(10px, calc(var(--rozmiar) / 38));   /* szerokość pionka (większy pionek = mniejszy dzielnik) */
+    --naklon: 58deg;
+    position: relative;
+    width: var(--pw);
+    height: calc(var(--pw) * .6);                 /* wysokość w układzie = tyle, ile zajmuje podstawa po pochyleniu */
+    transform-style: preserve-3d;
+    transform: rotate(calc(var(--kat) * -1)) rotateX(var(--naklon));
+    transition: transform var(--czas) var(--ease);
+}
+
+/* punkt zero w środku podstawy; plasterki są ustawiane względem niego */
+.pionek-bryla {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0;
+    height: 0;
+    transform-style: preserve-3d;
+}
+
+/* plasterek: --r = promień, --z = wysokość (obie w szerokościach pionka), --ao = zaciemnienie dołu */
+.pl {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: calc(var(--pw) * var(--r) * 2);
+    height: calc(var(--pw) * var(--r) * 2);
+    translate: -50% -50%;
+    transform: translateZ(calc(var(--pw) * var(--z)));
+    border-radius: 50%;
+    background:
+            radial-gradient(circle at 38% 32%, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 55%),
+            linear-gradient(100deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, .38)),
+            var(--kolor);
+    box-shadow: inset 0 0 0 100px rgba(0, 0, 0, var(--ao));
+}
+
+/* cień na planszy (światło z lewej góry → cień lekko w prawo i w dół) */
+.pionek-cien {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: calc(var(--pw) * 1.1);
+    height: calc(var(--pw) * 1.1);
+    translate: -50% -50%;
+    transform: translate3d(calc(var(--pw) * .1), calc(var(--pw) * .1), -1px);
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(0, 0, 0, .6), rgba(0, 0, 0, 0));
+}
+
+/* świecący pierścień pod pionkiem gracza, który ma turę */
+.pionek-pierscien {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: calc(var(--pw) * 1.3);
+    height: calc(var(--pw) * 1.3);
+    translate: -50% -50%;
+    transform: translateZ(-.5px);
+    border-radius: 50%;
+    border: 2px solid var(--kolor);
+    box-shadow: 0 0 8px 1px var(--kolor);
+    opacity: 0;
+}
+.pionek.aktywny .pionek-pierscien { opacity: .9; }
+
+/* pionek gracza z turą podskakuje (przy każdym kroku i na początku jego tury) */
+.pionek.aktywny .pionek-bryla { animation: pionek-skok .24s ease-out; }
+@keyframes pionek-skok {
+    0%, 100% { transform: translateZ(0); }
+    45%      { transform: translateZ(calc(var(--pw) * .55)); }
+}
+
+/* ===== Kostki 3D (na środku planszy, nie obracają się razem z nią) ===== */
+.kostki-scena {
+    --ks: max(calc(var(--u) * 12), 32px);         /* bok kostki */
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: calc(var(--ks) * .9);
+    /* kostki leżą w wolnym pasie między napisem a dolnym portfelem (21% boku środka poniżej środka planszy) */
+    transform: translateY(calc(var(--u) * 21));
+    pointer-events: none;
+    z-index: 3;
+    opacity: 0;
+    transition: opacity .4s;
+}
+.kostki-scena.widoczne { opacity: 1; }
+
+/* opakowanie: lot i odbicia kostki */
+.k3d-rzut {
+    position: relative;
+    width: var(--ks);
+    height: var(--ks);
+    perspective: calc(var(--ks) * 8);
+}
+.k3d-rzut.leci { animation: k3d-lot var(--czas-lotu, 1.3s) both; }
+
+/* sześcian: obracany w 3D przez JS */
+.k3d {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    --p: calc(var(--ks) / 2);                     /* połowa boku = odsunięcie ściany */
+}
+
+.k3d-sciana {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+    padding: 13%;
+    background: var(--sc, #f1f1f4);
+    border: 1px solid rgba(0, 0, 0, .25);
+    border-radius: 16%;
+    backface-visibility: hidden;
+}
+/* ściany: 1-6, 2-5, 3-4 leżą naprzeciw siebie (suma 7) */
+.f1 { transform: translateZ(var(--p));                    --sc: #f7f7fa; }
+.f6 { transform: rotateY(180deg) translateZ(var(--p));    --sc: #c4c7cf; }
+.f3 { transform: rotateY(90deg) translateZ(var(--p));     --sc: #e6e7ec; }
+.f4 { transform: rotateY(-90deg) translateZ(var(--p));    --sc: #dcdee4; }
+.f5 { transform: rotateX(90deg) translateZ(var(--p));     --sc: #f0f1f5; }
+.f2 { transform: rotateX(-90deg) translateZ(var(--p));    --sc: #cfd1d8; }
+
+.k3d-sciana span { place-self: center; width: 78%; height: 78%; border-radius: 50%; }
+.k3d-sciana .oczko { background: radial-gradient(circle at 35% 35%, #3a3a44, #0c0c10); }
+.f1 .oczko { background: radial-gradient(circle at 35% 35%, #5eead4, #0f9488); }
+
+.k3d-cien {
+    position: absolute;
+    left: 8%; right: 8%; bottom: -14%;
+    height: 24%;
+    background: rgba(0, 0, 0, .6);
+    border-radius: 50%;
+    filter: blur(5px);
+}
+.k3d-rzut.leci .k3d-cien { animation: k3d-cien var(--czas-lotu, 1.3s) both; }
+
+/* --sx, --sy: skąd kostka wlatuje (w bokach kostki), ustawia je JS */
+@keyframes k3d-lot {
+    0% {
+        transform: translate(calc(var(--ks) * var(--sx)), calc(var(--ks) * var(--sy))) scale(1.9);
+        opacity: 0;
+        animation-timing-function: cubic-bezier(.25, .5, .45, 1);
+    }
+    20% { opacity: 1; }
+    50% {
+        transform: translate(0px, 0px) scale(1);
+        animation-timing-function: cubic-bezier(.2, .6, .4, 1);
+    }
+    64% {
+        transform: translate(calc(var(--ks) * var(--sx) * -.05), calc(var(--ks) * -.45)) scale(1.12);
+        animation-timing-function: cubic-bezier(.5, 0, 1, .6);
+    }
+    78% {
+        transform: translate(0px, 0px) scale(1);
+        animation-timing-function: cubic-bezier(.2, .6, .4, 1);
+    }
+    88% {
+        transform: translate(0px, calc(var(--ks) * -.16)) scale(1.03);
+        animation-timing-function: cubic-bezier(.5, 0, 1, .6);
+    }
+    100% { transform: translate(0px, 0px) scale(1); }
+}
+
+@keyframes k3d-cien {
+    0%, 45% { opacity: 0; }
+    50%  { opacity: 1;  transform: none; }
+    64%  { opacity: .45; transform: translateY(calc(var(--ks) * .55)) scale(.7); }
+    78%  { opacity: 1;  transform: none; }
+    88%  { opacity: .8; transform: translateY(calc(var(--ks) * .15)) scale(.9); }
+    100% { opacity: 1;  transform: none; }
+}
+
+/* ===== Panel ===== */
+.panel {
+    background: var(--panel);
+    border-left: 1px solid var(--linia);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow-y: auto;
+    z-index: 2;
+}
+.panel h1 { font-size: 1.2rem; }
+.panel h1 span { color: var(--akcent); }
+
+.tura {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    background: var(--pole);
+    border-radius: 8px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+.tura i, .gracze i {
+    width: 12px; height: 12px; border-radius: 50%; flex: none;
+}
+
+.kostki { display: flex; gap: 12px; }
+.kostka {
+    flex: 1;
+    aspect-ratio: 1;
+    max-height: 72px;
+    display: grid;
+    place-items: center;
+    font-size: 2rem;
+    font-weight: 700;
+    background: var(--pole);
+    border: 1px solid var(--linia);
+    border-radius: 12px;
+}
+
+.przyciski { display: flex; flex-direction: column; gap: 8px; }
+
+.btn {
+    padding: 12px;
+    border: 1px solid var(--linia);
+    border-radius: 8px;
+    background: var(--pole);
+    color: var(--tekst);
+    font-size: 1rem;
+    cursor: pointer;
+}
+.btn.glowny { background: var(--akcent); border-color: var(--akcent); color: #04201d; font-weight: 700; }
+.btn:disabled { opacity: .35; cursor: not-allowed; }
+.btn[hidden] { display: none; }
+
+/* Dług: ramka z przyciskami sprzedaży pól i atrakcji bankowi (pojawia się, gdy gracz nie ma czym zapłacić) */
+.dlug {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border: 1px solid #fb7185;
+    border-radius: 8px;
+    background: var(--pole);
+}
+.dlug[hidden] { display: none; }
+.dlug p { font-size: .85rem; }
+
+/* małe przyciski na dole panelu (Zakończ grę, Nowa gra) */
+.dolne { margin-top: auto; display: flex; gap: 8px; }
+.dolne .btn { flex: 1; }
+.btn.maly { padding: 8px; font-size: .85rem; color: var(--przygaszony); }
+
+.gracze { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.gracze li {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 10px; border-radius: 8px; background: var(--pole);
+    border: 1px solid transparent; font-size: .9rem;
+}
+.gracze li b { overflow-wrap: anywhere; }
+.gracze li span { margin-left: auto; color: var(--przygaszony); font-size: .8rem; text-align: right; }
+.gracze li.biezacy { border-color: var(--akcent); }
+.gracze li.bankrut { opacity: .45; }
+
+.log { font-size: .8rem; color: var(--przygaszony); display: flex; flex-direction: column; gap: 4px; }
+.log div:first-child { color: var(--tekst); }
+
+/* ===== Ekran startowy, okno pola i ekran końca gry ===== */
+.nakladka {
+    position: fixed; inset: 0; z-index: 10;
+    display: grid; place-items: center;
+    background: rgba(10, 10, 11, .85);
+}
+.nakladka.ukryty { display: none; }
+.okno {
+    width: min(92vw, 360px);
+    max-height: 92dvh;
+    overflow-y: auto;
+    background: var(--panel);
+    border: 1px solid var(--linia);
+    border-radius: 14px;
+    padding: 24px;
+    display: flex; flex-direction: column; gap: 12px;
+}
+.okno p { color: var(--przygaszony); font-size: .9rem; }
+.wybor { display: flex; gap: 8px; }
+.wybor button {
+    flex: 1; padding: 12px; font-size: 1.1rem;
+    background: var(--pole); color: var(--tekst);
+    border: 1px solid var(--linia); border-radius: 8px; cursor: pointer;
+}
+.wybor button.aktywny { border-color: var(--akcent); color: var(--akcent); }
+
+/* okno pola: opis, ciekawostka, decyzja o kupnie, quiz i rozbudowa */
+.okno.okno-pola { width: min(94vw, 420px); padding: 0; gap: 0; }
+.pole-pasek { height: 8px; flex: none; background: var(--kolor-pola, var(--linia)); }
+.pole-gora { padding: 16px 20px 4px; }
+.pole-gora h2 { font-size: 1.25rem; overflow-wrap: anywhere; }
+.pole-gora small { color: var(--przygaszony); }
+.pole-obraz { width: 100%; max-height: 180px; object-fit: cover; display: block; }
+.pole-obraz[hidden] { display: none; }
+.pole-tresc { padding: 8px 20px; display: flex; flex-direction: column; gap: 10px; }
+.okno-pola p { color: var(--tekst); font-size: .95rem; line-height: 1.45; }
+.okno-pola .pole-ciekawostka { color: var(--przygaszony); }
+.okno-pola .pole-ciekawostka b { color: var(--akcent); }
+.okno-pola .pole-czynsz { color: var(--przygaszony); font-size: .85rem; }
+.okno-pola .pole-nota { color: var(--akcent); font-weight: 600; }
+.pole-przyciski { padding: 8px 20px 20px; display: flex; flex-direction: column; gap: 8px; }
+
+/* quiz */
+.okno-pola .quiz-pytanie { font-weight: 600; font-size: 1.05rem; }
+.okno-pola .quiz-wynik { font-size: .9rem; }
+.btn.odpowiedz { text-align: left; }
+.btn.dobrze { background: #14532d; border-color: #22c55e; opacity: 1; }
+.btn.zle    { background: #7f1d1d; border-color: #ef4444; opacity: 1; }
+
+/* rozbudowa pól: jeden przycisk na pole z paskiem w kolorze grupy */
+.btn.rozbudowa {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding-left: 20px;
+    text-align: left;
+    overflow: hidden;
+}
+.btn.rozbudowa small { color: var(--przygaszony); font-size: .78rem; }
+.rozbudowa-pasek { position: absolute; left: 0; top: 0; bottom: 0; width: 7px; }
+
+/* ranking na ekranie końca gry */
+.ranking { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ranking li {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 12px; border-radius: 8px; background: var(--pole);
+}
+.ranking li i { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.ranking li b { overflow-wrap: anywhere; }
+.ranking li span { margin-left: auto; color: var(--przygaszony); }
+
+/* pola na nicki */
+.nicki { display: flex; flex-direction: column; gap: 8px; }
+.nick { display: flex; align-items: center; gap: 10px; }
+.nick i { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+.nick input {
+    flex: 1; min-width: 0;
+    padding: 10px; font-size: .95rem;
+    background: var(--pole); color: var(--tekst);
+    border: 1px solid var(--linia); border-radius: 8px;
+}
+.nick input:focus { outline: none; border-color: var(--akcent); }
+
+/* ===== Odkrywana karta ===== */
+.karta-nakladka {
+    position: fixed;
+    inset: 0;
+    z-index: 9;
+    display: grid;
+    place-items: center;
+    background: rgba(10, 10, 11, .75);
+    perspective: 1400px;
+}
+.karta-nakladka.ukryty { display: none; }
+
+.karta {
+    --tc: var(--akcent);
+    width: min(78vw, 300px);
+    aspect-ratio: 2 / 3;
+    position: relative;
+    transform-style: preserve-3d;
+}
+.karta-tyl, .karta-przod {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    border: 3px solid var(--tc);
+    border-radius: 16px;
+}
+.karta-tyl {
+    transform: rotateY(180deg);
+    display: grid;
+    place-items: center;
+    font-size: 4rem;
+    background: linear-gradient(150deg, #262630, #15151a);
+}
+.karta-przod {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 22px;
+    text-align: center;
+    background: var(--panel);
+    box-shadow: 0 0 40px -10px var(--tc), 0 20px 60px rgba(0, 0, 0, .7);
+}
+.karta-typ { letter-spacing: .3em; text-transform: uppercase; color: var(--tc); font-size: .8rem; }
+.karta-ikona { font-size: 3rem; line-height: 1; }
+.karta-tekst {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    font-size: 1.05rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+/* efekt karty: "+50 zł", "−100 zł", "Idziesz na pole: …" */
+.karta-efekt { min-height: 1.3em; font-weight: 700; color: var(--tc); }
+.karta-przod .btn { align-self: stretch; }
+
+/* ===== Telefon ===== */
+@media (max-width: 820px) {
+    body { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+    .scena { --rozmiar: min(98vw, 57dvh); }
+    .panel { max-height: 42dvh; border-left: 0; border-top: 1px solid var(--linia); padding: 10px 14px; gap: 10px; }
+
+    /* Narożniki (Start, Zamek, Jarmark, Idź do Zamku) mają na telefonie tylko ok. 42-46 px,
+       więc ikona i napisy są mniejsze, a odstępy ciaśniejsze – dzięki temu mieszczą się w polu. */
+    .naroznik .tekst { padding: .1em; gap: .05em; }
+    .naroznik .ikona { font-size: 1.9em; width: 1.2em; height: 1.2em; }
+    .naroznik .nazwa { font-size: .95em; }
+    .naroznik .cena  { font-size: .85em; }
+
+    /* Mniejsze portfele (na komputerze zostają jak były).
+       Liczba po przecinku to najmniejszy rozmiar czcionki portfela: mniejsza = mniejszy portfel
+       (szerokość portfela = 14 × ta liczba). */
+    .portfel { font-size: max(calc(var(--u) * 1.5), 4.8px); }
+}

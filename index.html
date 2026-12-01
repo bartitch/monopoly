@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Monopoly Lubelszczyzna</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Scena: tu obraca się plansza -->
+<main class="scena">
+  <div class="plansza" id="plansza"></div>
+  <!-- Kostki 3D: poza planszą, żeby nie obracały się razem z nią -->
+  <div class="kostki-scena" id="kostki-scena"></div>
+</main>
+
+<!-- Panel: NIE obraca się, żeby był zawsze czytelny -->
+<aside class="panel">
+  <h1>Monopoly <span>Lubelszczyzna</span></h1>
+  <div class="tura" id="tura">—</div>
+
+  <div class="kostki">
+    <div class="kostka" id="kostka1">–</div>
+    <div class="kostka" id="kostka2">–</div>
+  </div>
+
+  <div class="przyciski">
+    <button class="btn glowny" id="btn-rzut" disabled>Rzuć kostkami</button>
+    <!-- alternatywa dla klikania w stos kart (tekst ustawia game.js) -->
+    <button class="btn glowny" id="btn-karta" hidden>Odkryj kartę</button>
+    <!-- areszt: zamiast rzutu gracz odpowiada na pytanie albo czeka (widoczne tylko dla gracza w areszcie) -->
+    <button class="btn glowny" id="btn-areszt" hidden>Odpowiedz na pytanie i wyjdź z aresztu</button>
+    <button class="btn" id="btn-czekaj" hidden>Czekaj w areszcie</button>
+    <!-- rozbudowa pól: widoczna, gdy gracz ma pełną grupę kolorów (przed rzutem i po nim) -->
+    <button class="btn" id="btn-buduj" hidden>Rozbuduj pola (atrakcje)</button>
+    <button class="btn" id="btn-koniec" disabled>Zakończ turę</button>
+  </div>
+
+  <!-- Dług: gracz nie ma czym zapłacić, ale ma pola lub atrakcje – może je sprzedać bankowi (przyciski buduje game.js) -->
+  <div class="dlug" id="dlug" hidden>
+    <p id="dlug-opis"></p>
+    <div class="przyciski" id="dlug-pola"></div>
+    <button class="btn" id="btn-bankructwo">Ogłoś bankructwo</button>
+  </div>
+
+  <ul class="gracze" id="gracze"></ul>
+  <div class="log" id="log"></div>
+
+  <div class="dolne">
+    <button class="btn maly" id="btn-zakoncz">Zakończ grę</button>
+    <button class="btn maly" id="btn-nowa">Nowa gra</button>
+  </div>
+</aside>
+
+<!-- Ekran startowy -->
+<div class="nakladka" id="ekran-start">
+  <div class="okno">
+    <h2>Nowa gra</h2>
+
+    <p>Liczba graczy</p>
+    <div class="wybor" id="wybor-graczy">
+      <button data-n="2" class="aktywny">2</button>
+      <button data-n="3">3</button>
+      <button data-n="4">4</button>
+    </div>
+
+    <p>Nicki graczy</p>
+    <div class="nicki" id="nicki"></div>
+
+    <p>Wskazówka: dotknij pola na planszy, żeby zobaczyć jego opis, ciekawostkę i czynsz.</p>
+
+    <button class="btn glowny" id="btn-start">Zacznij grę</button>
+  </div>
+</div>
+
+<!-- Okno pola: opis i ciekawostka po stanięciu na polu, decyzja o kupnie, quiz, podgląd po kliknięciu.
+     Służy też jako okno pytań (karty, areszt) i okno rozbudowy pól. Treść i przyciski buduje game.js. -->
+<div class="nakladka ukryty" id="pole-nakladka">
+  <div class="okno okno-pola" id="okno-pola">
+    <div class="pole-pasek"></div>
+    <div class="pole-gora">
+      <h2 id="pole-nazwa"></h2>
+      <small id="pole-info"></small>
+    </div>
+    <img class="pole-obraz" id="pole-obraz" alt="" hidden>
+    <div class="pole-tresc" id="pole-tresc"></div>
+    <div class="pole-przyciski" id="pole-przyciski"></div>
+  </div>
+</div>
+
+<!-- Ekran końca gry (ranking) -->
+<div class="nakladka ukryty" id="ekran-koniec">
+  <div class="okno">
+    <h2>Koniec gry</h2>
+    <p id="koniec-opis"></p>
+    <ul class="ranking" id="ranking"></ul>
+    <button class="btn glowny" id="btn-od-nowa">Nowa gra</button>
+  </div>
+</div>
+
+<!-- Odkrywana karta (Ciekawostka / Wydarzenie): zielona po dobrej odpowiedzi, czerwona po złej -->
+<div class="karta-nakladka ukryty" id="karta-nakladka">
+  <div class="karta" id="karta">
+    <div class="karta-tyl" id="karta-tyl"></div>
+    <div class="karta-przod" id="karta-przod">
+      <small class="karta-typ" id="karta-typ"></small>
+      <p class="karta-tekst" id="karta-tekst"></p>
+      <p class="karta-efekt" id="karta-efekt"></p>
+      <button class="btn glowny" id="btn-karta-ok" disabled>OK</button>
+    </div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
