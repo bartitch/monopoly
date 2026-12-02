@@ -16,31 +16,31 @@ const GRUPY = {
 //          Czynsz dworców i zakładów liczy game.js (patrz CZYNSZ_DWORZEC i MNOZNIK_ZAKLADU).
 // Opisy, ciekawostki i pytania quizowe są niżej, w obiekcie TRESCI (klucz = numer pola).
 const POLA = [
-    /* 0  */ { nazwa: 'Start', podpis: 'Pobierz 200 zł', typ: 'start', ikona: '⬅️' },
+    /* 0  */ { nazwa: 'Start', podpis: 'Pobierz 200 zł', typ: 'start' },
     /* 1  */ { nazwa: 'Lubartów', typ: 'miasto', grupa: 'brazowa', cena: 60, czynsz: 2 },
-    /* 2  */ { nazwa: 'Ciekawostka', typ: 'szansa', ikona: '❓' },
+    /* 2  */ { nazwa: 'Ciekawostka', typ: 'szansa'},
     /* 3  */ { nazwa: 'Parczew', typ: 'miasto', grupa: 'brazowa', cena: 60, czynsz: 4 },
-    /* 4  */ { nazwa: 'Podatek', typ: 'podatek', ikona: '💸', cena: 200 },
+    /* 4  */ { nazwa: 'Podatek', typ: 'podatek', cena: 200 },
     /* 5  */ { nazwa: 'Lublin Główny', typ: 'dworzec', ikona: '🚉', cena: 200 },
     /* 6  */ { nazwa: 'Biłgoraj', typ: 'miasto', grupa: 'jasnoniebieska', cena: 100, czynsz: 6 },
-    /* 7  */ { nazwa: 'Wydarzenie', typ: 'wydarzenie', ikona: '🎪' },
+    /* 7  */ { nazwa: 'Wydarzenie', typ: 'wydarzenie',},
     /* 8  */ { nazwa: 'Krasnystaw', typ: 'miasto', grupa: 'jasnoniebieska', cena: 100, czynsz: 6 },
     /* 9  */ { nazwa: 'Radzyń Podlaski', typ: 'miasto', grupa: 'jasnoniebieska', cena: 120, czynsz: 8 },
 
-    /* 10 */ { nazwa: 'Zamek Lubelski', podpis: 'areszt', typ: 'areszt', ikona: '🏰' },
+    /* 10 */ { nazwa: 'Zamek Lubelski', podpis: 'areszt', typ: 'areszt'},
     /* 11 */ { nazwa: 'Łuków', typ: 'miasto', grupa: 'rozowa', cena: 140, czynsz: 10 },
     /* 12 */ { nazwa: 'Kopalnia Bogdanka', typ: 'zaklad', ikona: '⛏️', cena: 150 },
     /* 13 */ { nazwa: 'Włodawa', typ: 'miasto', grupa: 'rozowa', cena: 140, czynsz: 10 },
     /* 14 */ { nazwa: 'Hrubieszów', typ: 'miasto', grupa: 'rozowa', cena: 160, czynsz: 12 },
     /* 15 */ { nazwa: 'Dęblin', typ: 'dworzec', ikona: '🚉', cena: 200 },
     /* 16 */ { nazwa: 'Biała Podlaska', typ: 'miasto', grupa: 'pomaranczowa', cena: 180, czynsz: 14 },
-    /* 17 */ { nazwa: 'Ciekawostka', typ: 'szansa', ikona: '❓' },
+    /* 17 */ { nazwa: 'Ciekawostka', typ: 'szansa'},
     /* 18 */ { nazwa: 'Świdnik', typ: 'miasto', grupa: 'pomaranczowa', cena: 180, czynsz: 14 },
     /* 19 */ { nazwa: 'Łęczna', typ: 'miasto', grupa: 'pomaranczowa', cena: 200, czynsz: 16 },
 
     /* 20 */ { nazwa: 'Jarmark Jagielloński', typ: 'parking', ikona: '🛍️' },
     /* 21 */ { nazwa: 'Chełm', typ: 'miasto', grupa: 'czerwona', cena: 220, czynsz: 18 },
-    /* 22 */ { nazwa: 'Wydarzenie', typ: 'wydarzenie', ikona: '🎪' },
+    /* 22 */ { nazwa: 'Wydarzenie', typ: 'wydarzenie'},
     /* 23 */ { nazwa: 'Puławy', typ: 'miasto', grupa: 'czerwona', cena: 220, czynsz: 18 },
     /* 24 */ { nazwa: 'Nałęczów', typ: 'miasto', grupa: 'czerwona', cena: 240, czynsz: 20 },
     /* 25 */ { nazwa: 'Dworzec Chełm', typ: 'dworzec', ikona: '🚉', cena: 200 },
@@ -49,15 +49,15 @@ const POLA = [
     /* 28 */ { nazwa: 'Zalew Zemborzycki', typ: 'zaklad', ikona: '🌊', cena: 150 },
     /* 29 */ { nazwa: 'Janowiec', typ: 'miasto', grupa: 'zolta', cena: 280, czynsz: 24 },
 
-    /* 30 */ { nazwa: 'Idź do Zamku', typ: 'idz', ikona: '👮' },
+    /* 30 */ { nazwa: 'Idź do Zamku', typ: 'idz'},
     /* 31 */ { nazwa: 'Zwierzyniec', typ: 'miasto', grupa: 'zielona', cena: 300, czynsz: 26 },
     /* 32 */ { nazwa: 'Lublin – Zamek', typ: 'miasto', grupa: 'zielona', cena: 300, czynsz: 26 },
-    /* 33 */ { nazwa: 'Ciekawostka', typ: 'szansa', ikona: '❓' },
+    /* 33 */ { nazwa: 'Ciekawostka', typ: 'szansa'},
     /* 34 */ { nazwa: 'Lublin – Stare Miasto', typ: 'miasto', grupa: 'zielona', cena: 320, czynsz: 28 },
     /* 35 */ { nazwa: 'Dworzec Zamość', typ: 'dworzec', ikona: '🚉', cena: 200 },
-    /* 36 */ { nazwa: 'Wydarzenie', typ: 'wydarzenie', ikona: '🎪' },
+    /* 36 */ { nazwa: 'Wydarzenie', typ: 'wydarzenie'},
     /* 37 */ { nazwa: 'Kazimierz Dolny', typ: 'miasto', grupa: 'granatowa', cena: 350, czynsz: 35 },
-    /* 38 */ { nazwa: 'Podatek', typ: 'podatek', ikona: '💸', cena: 100 },
+    /* 38 */ { nazwa: 'Podatek', typ: 'podatek', cena: 100 },
     /* 39 */ { nazwa: 'Zamość', typ: 'miasto', grupa: 'granatowa', cena: 400, czynsz: 50 }
 ];
 

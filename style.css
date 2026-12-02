@@ -80,8 +80,38 @@ body {
     z-index: 1;
 }
 
+/* Ilustracja pola jako tło kafelka (game.js dodaje ją, gdy istnieje plik img/pole-<numer>.jpg).
+   Ramka wypełnia pole i przycina obraz. Warstwa .tlo ma kształt "karty" ułożonej górą do środka planszy,
+   tak samo jak napisy: na bokach lewym, prawym i górnym jest obrócona (jednostki cqw/cqh = wymiary ramki).
+   Ramka jest w kodzie HTML pierwsza, a .pasek i .tekst mają position: relative, więc leżą nad nią. */
+.tlo-ramka {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    container-type: size;
+    pointer-events: none;
+}
+.tlo {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 100cqw;
+    height: 100cqh;
+    background-size: cover;
+    background-position: center;
+    transform: translate(-50%, -50%);
+}
+.gora  .tlo { transform: translate(-50%, -50%) rotate(180deg); }
+.lewa  .tlo { width: 100cqh; height: 100cqw; transform: translate(-50%, -50%) rotate(90deg); }
+.prawa .tlo { width: 100cqh; height: 100cqw; transform: translate(-50%, -50%) rotate(-90deg); }
+
+/* napisy na obrazie: cień poprawia czytelność */
+.pole.z-obrazem .tekst { text-shadow: 0 1px .3em #000, 0 0 .15em #000; }
+.pole.z-obrazem .cena { color: #e4e4ec; }
+
 /* Kolorowy pasek grupy. Mieszczą się w nim atrakcje zbudowane na polu (.atr). */
 .pasek {
+    position: relative;
     flex: 0 0 22%;
     display: flex;
     align-items: center;
@@ -118,6 +148,7 @@ body {
 .prawa .tekst { writing-mode: vertical-rl; transform: rotate(180deg); }
 
 .tekst {
+    position: relative;
     flex: 1;
     display: flex;
     flex-direction: column;

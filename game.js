@@ -56,6 +56,22 @@ const OBROT_TALII = 42;       // przechylenie stosów w stopniach
 const KOLOR_DOBRZE = '#22c55e';   // karta po dobrej odpowiedzi
 const KOLOR_ZLE = '#ef4444';      // karta po złej odpowiedzi
 
+// Ilustracje pól na planszy: przyciemnienie obrazu pod napisami (0 = brak, 1 = całkiem czarne).
+// Pierwsza liczba to góra pola, druga dół. Zwiększ, jeśli napisy źle widać na jasnych obrazach.
+const PRZYCIEMNIENIE_OBRAZU = [0.35, 0.6];
+
+// Wspólne ilustracje dla pól danego typu. Używane, gdy pole nie ma własnego pliku img/pole-<numer>.jpg,
+// dzięki czemu np. trzy pola "Ciekawostka" mogą mieć jeden wspólny obraz.
+// Klucz = typ pola z data.js. Pola, których typu tu nie ma (miasta, dworce, zakłady, Jarmark), mają tylko własne obrazy.
+const OBRAZ_TYPU = {
+    start: 'img/start.jpg',
+    szansa: 'img/ciekawostka.jpg',
+    wydarzenie: 'img/wydarzenie.jpg',
+    podatek: 'img/podatek.jpg',
+    areszt: 'img/areszt.jpg',
+    idz: 'img/idz.jpg'
+};
+
 // ================== STAN GRY ==================
 const KOLORY_GRACZY = ['#2dd4bf', '#a78bfa', '#fbbf24', '#fb7185'];
 
@@ -110,7 +126,7 @@ const TYPY_POL = {
 // ochrona = ile kart wyjścia z aresztu ma gracz (zużywa się, gdy miałby trafić do aresztu)
 let gracze = [];
 let wlasciciele = POLA.map(() => null);   // wlasciciele[i] = indeks gracza, który ma pole i (null = wolne)
-let poziomy = POLA.map(() => 0);    // poziomy[i] = ile atrakcji jest na polu i (0-5)
+let poziomy = POLA.map(() => 0);          // poziomy[i] = ile atrakcji jest na polu i (0-5)
 let aktualny = 0;         // indeks gracza (miejsca), który ma turę
 let kolejnosc = [];       // kolejność tur: indeksy graczy od najwyższego wyniku w losowaniu
 let nrTury = 0;           // który element tablicy "kolejnosc" ma teraz turę
@@ -135,6 +151,7 @@ let kupkiPytan = { szansa: [], wydarzenie: [] };   // potasowane pytania przed k
 let kupkaAreszt = [];     // potasowane pytania do aresztu
 let kupkiPol = {};        // kupkiPol[i] = potasowane pytania do kupna pola i (jeszcze nieużyte)
 let ostatnioPol = {};     // ostatnioPol[i] = ostatnie pytanie zadane przy kupnie pola i
+const obrazyPol = {};     // obrazyPol[i] = obietnica ze ścieżką ilustracji pola i (albo null, gdy pole nie ma obrazu)
 const KOSTKI_3D = [];     // { rzut, szescian } dla obu kostek
 
 // ================== ELEMENTY STRONY ==================
@@ -177,6 +194,14 @@ const kartaTypEl = document.getElementById('karta-typ');
 const kartaTekstEl = document.getElementById('karta-tekst');
 const kartaEfektEl = document.getElementById('karta-efekt');
 const btnKartaOk = document.getElementById('btn-karta-ok');
+
+// Podpis pod ilustracją w oknie pola. Tworzymy go tutaj (a nie w index.html) i wstawiamy zaraz pod obrazem.
+const poleObrazPodpisEl = document.createElement('p');
+poleObrazPodpisEl.className = 'pole-czynsz';
+poleObrazPodpisEl.style.padding = '6px 20px 0';
+poleObrazPodpisEl.textContent = 'Ilustracja wygenerowana przez AI';
+poleObrazPodpisEl.hidden = true;
+poleObrazEl.after(poleObrazPodpisEl);
 
 // ================== NARZĘDZIA ==================
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -226,6 +251,34 @@ function formatKasy(kwota) {
     return kwota.toLocaleString('pl-PL') + ' zł';
 }
 
+// ================== ILUSTRACJE PÓL ==================
+// Sprawdza, czy plik obrazu istnieje i da się go wczytać (true / false)
+function sprawdzObraz(sciezka) {
+    return new Promise((resolve) => {
+        const probka = new Image();
+        probka.onload = () => resolve(true);
+        probka.onerror = () => resolve(false);
+        probka.src = sciezka;
+    });
+}
+
+// Szuka ilustracji pola "i" w tej kolejności i bierze pierwszą, która istnieje:
+// 1. pole "obraz" w data.js, 2. img/pole-<numer>.jpg, 3. wspólny obraz typu pola (OBRAZ_TYPU).
+// Wynik (ścieżka albo null) jest zapamiętany, więc każde pole sprawdzamy tylko raz.
+function znajdzObraz(i) {
+    if (!obrazyPol[i]) {
+        obrazyPol[i] = (async () => {
+            const t = tresc(i);
+            const kandydaci = [t && t.obraz, `img/pole-${i}.jpg`, OBRAZ_TYPU[POLA[i].typ]].filter(Boolean);
+            for (const sciezka of kandydaci) {
+                if (await sprawdzObraz(sciezka)) return sciezka;
+            }
+            return null;
+        })();
+    }
+    return obrazyPol[i];
+}
+
 // ================== OKNO POLA ==================
 // Jedno okno służy do wszystkiego: podglądu pola po kliknięciu, informacji o miejscu po stanięciu,
 // decyzji o kupnie, czynszu, pytań quizowych (kupno pola, karty, areszt) i rozbudowy pól.
@@ -258,6 +311,41 @@ function opisDomyslny(p) {
     }
 }
 
+// Pokazuje albo chowa ilustrację razem z jej podpisem
+function pokazObraz(czyPokazac) {
+    poleObrazEl.hidden = !czyPokazac;
+    poleObrazPodpisEl.hidden = !czyPokazac;
+}
+
+// Chowa ilustrację i "odznacza" pole, żeby spóźnione wczytywanie obrazu nie pokazało go w oknie pytania ani rozbudowy
+function ukryjObraz() {
+    poleObrazEl.dataset.pole = '';
+    pokazObraz(false);
+}
+
+// Ilustracja pola "i" w oknie pola. Szukamy jej (znajdzObraz) i pokazujemy dopiero po wczytaniu.
+// Gdy pole nie ma żadnego obrazu, okno wygląda tak jak bez ilustracji.
+function ustawObraz(i, nazwa) {
+    poleObrazEl.dataset.pole = String(i);
+    poleObrazEl.alt = `Ilustracja: ${nazwa} (wygenerowana przez AI)`;
+    pokazObraz(false);
+
+    znajdzObraz(i).then((sciezka) => {
+        // brak obrazu albo okno pokazuje już coś innego (inne pole, pytanie)
+        if (!sciezka || poleObrazEl.dataset.pole !== String(i)) return;
+
+        if (poleObrazEl.getAttribute('src') === sciezka) {
+            // ten sam obraz co przed chwilą: przeglądarka nie wczyta go drugi raz, więc sprawdzamy, czy już jest
+            pokazObraz(poleObrazEl.complete && poleObrazEl.naturalWidth > 0);
+        } else {
+            poleObrazEl.onload = () => {
+                if (poleObrazEl.dataset.pole === String(i)) pokazObraz(true);
+            };
+            poleObrazEl.src = sciezka;
+        }
+    });
+}
+
 // Wypełnia okno treścią pola "i" (nagłówek, obraz, opis, ciekawostka, czynsz, właściciel, atrakcje)
 function wypelnijOkno(i) {
     const p = POLA[i];
@@ -270,12 +358,7 @@ function wypelnijOkno(i) {
         .filter(Boolean)
         .join(' · ');
 
-    if (t.obraz) {
-        poleObrazEl.src = t.obraz;
-        poleObrazEl.hidden = false;
-    } else {
-        poleObrazEl.hidden = true;
-    }
+    ustawObraz(i, p.nazwa);
 
     const czesci = [];
     const opis = t.opis || opisDomyslny(p);
@@ -362,13 +445,13 @@ function uruchomQuiz(q) {
     });
 }
 
-// Okno z pytaniem niezwiązanym z polem (karty, areszt).
+// Okno z pytaniem niezwiązanym z polem (karty, areszt) – bez ilustracji, żeby nie zasłaniała pytania.
 // naglowek = { tytul, podtytul, kolor }. Okno zostaje otwarte – zamyka je wywołujący (zamknijOkno).
 function pokazQuiz(naglowek, q) {
     poleOknoEl.style.setProperty('--kolor-pola', naglowek.kolor || 'var(--linia)');
     poleNazwaEl.textContent = naglowek.tytul || '';
     poleInfoEl.textContent = naglowek.podtytul || '';
-    poleObrazEl.hidden = true;
+    ukryjObraz();
     poleNakladkaEl.classList.remove('ukryty');
     return uruchomQuiz(q);
 }
@@ -545,6 +628,25 @@ function zbudujPolaNickow() {
 }
 
 // ================== BUDOWA PLANSZY ==================
+// Ilustracja pola jako tło kafelka. Plik ładujemy "po cichu": dopiero gdy istnieje, dodajemy do pola warstwę z obrazem
+// (styl w style.css: .tlo-ramka i .tlo) i klasę "z-obrazem", która poprawia czytelność napisów.
+// Każde z 40 pól może mieć ilustrację (kolejność szukania: patrz znajdzObraz).
+async function dodajObrazDoPola(el, i) {
+    const sciezka = await znajdzObraz(i);
+    if (!sciezka) return;
+
+    const ramka = document.createElement('div');
+    ramka.className = 'tlo-ramka';
+    const tlo = document.createElement('div');
+    tlo.className = 'tlo';
+    const [gora, dol] = PRZYCIEMNIENIE_OBRAZU;
+    tlo.style.backgroundImage =
+        `linear-gradient(rgba(10, 10, 11, ${gora}), rgba(10, 10, 11, ${dol})), url("${sciezka}")`;
+    ramka.appendChild(tlo);
+    el.prepend(ramka);                                // pierwsza w polu, więc leży pod paskiem i tekstem
+    el.classList.add('z-obrazem');
+}
+
 function zbudujPlansze() {
     POLA.forEach((pole, i) => {
         const [wiersz, kolumna] = miejsce(i);
@@ -569,6 +671,8 @@ function zbudujPlansze() {
 
         el.addEventListener('click', () => pokazPodglad(i));
         planszaEl.appendChild(el);
+
+        dodajObrazDoPola(el, i);
     });
 
     // środek planszy
@@ -1164,7 +1268,7 @@ function pokazRozbudowe(g) {
     poleOknoEl.style.setProperty('--kolor-pola', 'var(--akcent)');
     poleNazwaEl.textContent = '🏗️ Rozbudowa pól';
     poleInfoEl.textContent = `${g.nazwa} · masz ${formatKasy(g.kasa)}`;
-    poleObrazEl.hidden = true;
+    ukryjObraz();
     poleTrescEl.innerHTML =
         '<p class="pole-opis">Atrakcje podnoszą czynsz. Budować można tylko na pełnej grupie kolorów, ' +
         'po jednej na pole (równomiernie). Piąta atrakcja to wielka atrakcja.</p>';
