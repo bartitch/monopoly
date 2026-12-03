@@ -72,6 +72,16 @@ const OBRAZ_TYPU = {
     idz: 'img/idz.jpg'
 };
 
+// Duży obraz za napisem na środku planszy: kwadrat 1:1 w pliku img/srodek.jpg.
+// Gdy pliku nie ma, środek planszy wygląda jak dotąd.
+const OBRAZ_SRODKA = 'img/srodek.jpg';
+// Przyciemnienie obrazu środka: [pod napisem na samym środku, na brzegach]. Środek jest ciemniejszy,
+// żeby napis i portfele były czytelne, a brzegi jaśniejsze, żeby obraz było widać. 0 = brak, 1 = całkiem czarne.
+const PRZYCIEMNIENIE_SRODKA = [0.6, 0.15];
+// true: obraz środka jest zawsze ustawiony prosto do ekranu (jak napis), mimo obrotu planszy;
+// false: obraz obraca się razem z planszą (dobre dla widoku z lotu ptaka, np. mapy)
+const SRODEK_STOI_PROSTO = false;
+
 // ================== STAN GRY ==================
 const KOLORY_GRACZY = ['#2dd4bf', '#a78bfa', '#fbbf24', '#fb7185'];
 
@@ -647,6 +657,46 @@ async function dodajObrazDoPola(el, i) {
     el.classList.add('z-obrazem');
 }
 
+// Duży obraz za napisem na środku planszy (plik OBRAZ_SRODKA). Plik sprawdzamy po cichu: gdy go nie ma, nic się nie zmienia.
+// Obraz leży w ramce przycinającej (żeby przy obrocie jego rogi nie wychodziły na sąsiednie pola)
+// i jest wstawiony jako pierwszy element środka, więc napis, portfele i stosy kart leżą nad nim.
+async function dodajObrazSrodka(srodek) {
+    if (!(await sprawdzObraz(OBRAZ_SRODKA))) return;
+
+    const ramka = document.createElement('div');
+    Object.assign(ramka.style, {
+        position: 'absolute',
+        inset: '0',
+        overflow: 'hidden',
+        pointerEvents: 'none'
+    });
+
+    const warstwa = document.createElement('div');
+    const [wSrodku, naBrzegu] = PRZYCIEMNIENIE_SRODKA;
+    Object.assign(warstwa.style, {
+        position: 'absolute',
+        inset: '0',
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        // ciemniejszy środek (pod napisem) i jaśniejsze brzegi, a pod spodem sam obraz
+        backgroundImage:
+            `radial-gradient(circle closest-side at center, rgba(10, 10, 11, ${wSrodku}), rgba(10, 10, 11, ${naBrzegu})), ` +
+            `url("${OBRAZ_SRODKA}")`
+    });
+    if (SRODEK_STOI_PROSTO) {
+        // ten sam kontr-obrót co napis na środku (zmienna --kat jest ustawiana na planszy)
+        warstwa.style.transform = 'rotate(calc(var(--kat) * -1))';
+        warstwa.style.transition = 'transform var(--czas) var(--ease)';
+    }
+
+    ramka.appendChild(warstwa);
+    srodek.prepend(ramka);
+
+    // napis na środku dostaje cień, żeby był czytelny na obrazie
+    const napis = srodek.querySelector('.srodek-napis');
+    if (napis) napis.style.textShadow = '0 1px .4em #000, 0 0 .2em #000';
+}
+
 function zbudujPlansze() {
     POLA.forEach((pole, i) => {
         const [wiersz, kolumna] = miejsce(i);
@@ -697,6 +747,8 @@ function zbudujPlansze() {
     });
 
     planszaEl.appendChild(srodek);
+
+    dodajObrazSrodka(srodek);
 }
 
 // Obramowanie kupionych pól w kolorze właściciela (klasa "kupione" + zmienna --wlasciciel).
