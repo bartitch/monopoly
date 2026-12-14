@@ -131,9 +131,11 @@ const TYPY_POL = {
     idz: 'Idź do aresztu'
 };
 
-// gracze[i] = { nazwa, kolor, pozycja, kasa, wAreszcie, probyAresztu, ochrona, bankrut } – indeks = miejsce przy planszy (0 = gracz 1)
+// gracze[i] = { nazwa, kolor, pozycja, kasa, wAreszcie, probyAresztu, ochrona, bankrut, odpowiedzi, trafione }
+// indeks = miejsce przy planszy (0 = gracz 1)
 // probyAresztu = ile tur gracz już przesiedział w areszcie
 // ochrona = ile kart wyjścia z aresztu ma gracz (zużywa się, gdy miałby trafić do aresztu)
+// odpowiedzi / trafione = ile pytań quizowych gracz usłyszał i ile razy odpowiedział dobrze (do ekranu końca)
 let gracze = [];
 let wlasciciele = POLA.map(() => null);   // wlasciciele[i] = indeks gracza, który ma pole i (null = wolne)
 let poziomy = POLA.map(() => 0);          // poziomy[i] = ile atrakcji jest na polu i (0-5)
@@ -431,6 +433,13 @@ function uruchomQuiz(q) {
             el.textContent = q.odpowiedzi[k];
             el.addEventListener('click', () => {
                 const dobrze = k === q.dobra;
+
+                // statystyka do ekranu końca: odpowiada gracz, który ma teraz turę (kupno pola, karta, areszt)
+                const kto = gracze[aktualny];
+                if (kto) {
+                    kto.odpowiedzi++;
+                    if (dobrze) kto.trafione++;
+                }
 
                 // zablokuj odpowiedzi i pokaż, która była dobra
                 polePrzyciskiEl.querySelectorAll('button').forEach((b) => {
@@ -943,7 +952,9 @@ function startGry() {
             wAreszcie: false,
             probyAresztu: 0,      // ile tur gracz już przesiedział w areszcie
             ochrona: 0,           // ile kart wyjścia z aresztu ma gracz
-            bankrut: false
+            bankrut: false,
+            odpowiedzi: 0,        // ile pytań quizowych gracz usłyszał (do ekranu końca)
+            trafione: 0           // ile razy odpowiedział dobrze
         };
     });
     wlasciciele = POLA.map(() => null);
@@ -1535,7 +1546,8 @@ function sprawdzKoniecGry() {
     }
 }
 
-// Ekran końca gry z rankingiem (gotówka + cena kupionych pól i atrakcji; bankruci na końcu).
+// Koniec gry: zbieramy statystyki graczy (od najlepszego; bankruci na końcu) i pokazujemy ekran końca z pliku koniec.js.
+// Majątek = gotówka + cena kupionych pól + koszt atrakcji.
 function zakonczGre(powod) {
     if (koniecGry) return;
     koniecGry = true;
@@ -1549,21 +1561,41 @@ function zakonczGre(powod) {
     dlugEl.hidden = true;
     odswiezPrzyciski();
 
-    const wyniki = gracze
-        .map((g, i) => ({ g, wynik: g.bankrut ? -1 : majatek(i) }))
-        .sort((x, y) => y.wynik - x.wynik);
+    // po zakończeniu gry przycisk w panelu otwiera wyniki jeszcze raz
+    btnZakoncz.textContent = 'Wyniki';
 
-    opisKoniecEl.textContent = powod;
-    rankingEl.innerHTML = wyniki
-        .map(
-            (w, k) =>
-                `<li>
-           <i style="background:${w.g.kolor}"></i>
-           <b>${k === 0 ? '🏆 ' : ''}${esc(w.g.nazwa)}</b>
-           <span>${w.g.bankrut ? 'bankrut' : formatKasy(w.wynik)}</span>
-         </li>`
-        )
-        .join('');
+    const wyniki = gracze
+        .map((g, i) => {
+            const pola = polaGracza(i);
+            return {
+                nazwa: g.nazwa,
+                kolor: g.kolor,
+                bankrut: g.bankrut,
+                majatek: g.bankrut ? 0 : majatek(i),
+                pola: pola.length,
+                atrakcje: pola.reduce((suma, p) => suma + poziomy[p], 0),
+                odpowiedzi: g.odpowiedzi,
+                trafione: g.trafione
+            };
+        })
+        .sort((x, y) => Number(x.bankrut) - Number(y.bankrut) || y.majatek - x.majatek);
+
+    if (typeof pokazEkranKonca === 'function') {
+        pokazEkranKonca({ powod, gracze: wyniki });
+    } else {
+        // wersja awaryjna (gdy nie wczytał się koniec.js): sam ranking
+        opisKoniecEl.textContent = powod;
+        rankingEl.innerHTML = wyniki
+            .map(
+                (w, k) =>
+                    `<li>
+               <i style="background:${w.kolor}"></i>
+               <b>${k === 0 ? '🏆 ' : ''}${esc(w.nazwa)}</b>
+               <span>${w.bankrut ? 'bankrut' : formatKasy(w.majatek)}</span>
+             </li>`
+            )
+            .join('');
+    }
     ekranKoniec.classList.remove('ukryty');
 }
 
@@ -1990,9 +2022,13 @@ btnBankructwo.addEventListener('click', () => {
     if (decyzjaDlug && confirm('Na pewno ogłosić bankructwo? Odpadasz z gry.')) decyzjaDlug(null);
 });
 
-// Ręczne zakończenie gry: ranking według majątku
+// "Zakończ grę": ranking według majątku. Gdy gra już się skończyła, przycisk ("Wyniki") otwiera ekran końca ponownie.
 btnZakoncz.addEventListener('click', () => {
-    if (stan === 'start' || koniecGry) return;
+    if (koniecGry) {
+        ekranKoniec.classList.remove('ukryty');
+        return;
+    }
+    if (stan === 'start') return;
     if (confirm('Zakończyć grę i podliczyć majątek?')) {
         zakonczGre('Gra zakończona. Wygrywa gracz z największym majątkiem (gotówka + wartość kupionych pól i atrakcji).');
     }

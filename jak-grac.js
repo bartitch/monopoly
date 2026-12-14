@@ -129,6 +129,22 @@
         .okno.jak-grac .kropka {
             display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px;
         }
+
+        /* Pasek przewijania w stylu gry: ciemny, cienki, turkusowy po najechaniu.
+           Chrome, Edge i Safari: pseudoelementy ::-webkit-scrollbar */
+        .okno.jak-grac::-webkit-scrollbar { width: 10px; }
+        .okno.jak-grac::-webkit-scrollbar-track { background: transparent; margin: 14px 0; }
+        .okno.jak-grac::-webkit-scrollbar-thumb {
+            background: #3a3a46;
+            border-radius: 10px;
+            border: 3px solid transparent;      /* przezroczysta ramka + background-clip = cieńszy suwak */
+            background-clip: padding-box;
+        }
+        .okno.jak-grac::-webkit-scrollbar-thumb:hover { background: var(--akcent); background-clip: padding-box; }
+        /* Firefox (nie zna ::-webkit-scrollbar): cienki pasek w tych samych kolorach */
+        @supports not selector(::-webkit-scrollbar) {
+            .okno.jak-grac { scrollbar-width: thin; scrollbar-color: #3a3a46 transparent; }
+        }
     `;
     document.head.appendChild(style);
 
